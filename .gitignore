@@ -1,0 +1,12 @@
+.deps/
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.dll
+*.pdb
+*.nupkg
+*.zip
+.DS_Store
