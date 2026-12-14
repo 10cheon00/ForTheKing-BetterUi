@@ -1,0 +1,28 @@
+<Project>
+  <PropertyGroup>
+    <FtkRefDir>$(MSBuildThisFileDirectory)../.deps/ftk</FtkRefDir>
+    <FtkRefCommit>ec7a92c272adc229f7518f405567bb1a4620f158</FtkRefCommit>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FtkDll Include="Assembly-CSharp-firstpass.dll" Sha256="96A2F6B757C5C4BE6903555E8BDF1084E98921C5B0647D19F465A8BB82A7B36D" />
+    <FtkDll Include="Assembly-CSharp.dll" Sha256="AB226E992D5ED3B72EC237F6080285BD489A0DC9C82B1E33360EC65F2F79D958" />
+    <FtkDll Include="MMHOOK_Assembly-CSharp.dll" Sha256="CC438AE11F4CB98451C36A16D0BEF719C7B5072A0CB457331E578454F26FD17C" />
+    <FtkDll Include="Photon3Unity3D.dll" Sha256="5571707982387B99BCBA64CF96246223A5DFB33F2DE4617684CCFC10B0ABFC73" />
+    <FtkDll Include="UnityEngine.UI.dll" Sha256="4B57D2AD59D81071D3231CBA00A461BC9DBFA1B24711EBC3A4C1657048A53C43" />
+
+    <Reference Include="@(FtkDll->'%(Filename)')">
+      <HintPath>$(FtkRefDir)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="PrepareGameReferences" BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <MakeDir Directories="$(FtkRefDir)" />
+    <DownloadFile SourceUrl="https://raw.githubusercontent.com/ftk-modding/stripped-binaries/$(FtkRefCommit)/%(FtkDll.Identity)"
+                  DestinationFolder="$(FtkRefDir)" Retries="2"
+                  Condition="!Exists('$(FtkRefDir)/%(FtkDll.Identity)')" />
+    <VerifyFileHash File="$(FtkRefDir)/%(FtkDll.Identity)" Hash="%(FtkDll.Sha256)" Algorithm="SHA256" />
+  </Target>
+</Project>
