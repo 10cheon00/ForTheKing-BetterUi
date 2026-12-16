@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,7 +13,11 @@ namespace FtkUi
         private readonly Image unread;
         private readonly RectTransform panel;
         private readonly ScrollRect scroll;
-        private readonly Text body;
+        private readonly List<Text> lines = new List<Text>();
+        private readonly List<Image> icons = new List<Image>();
+        private readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        private int lineCount, iconCount;
+        private const float IconSize = 30f;
         private readonly Text title;
         private readonly CombatLogView view = new CombatLogView();
         internal RectTransform Root { get; }
@@ -47,7 +52,7 @@ namespace FtkUi
             title = Label("Title", panel, font, -16, -5, width - 32, 38, 23);
             title.color = Gold;
             title.alignment = TextAnchor.MiddleLeft;
-            title.text = "전투 기록";
+            title.text = "모험 기록";
             Box("Rule", panel, -16, -44, width - 32, 1, Brass);
 
             var viewport = Box("Viewport", panel, -16, -54, width - 32, height - 68, Ink);
@@ -58,12 +63,7 @@ namespace FtkUi
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 35f;
-            body = Label("Entries", viewport.transform, font, 0, 0, width - 32, height - 68, 20);
-            body.supportRichText = true;
-            body.lineSpacing = 1.15f;
-            body.color = new Color(0.96f, 0.93f, 0.86f);
-            body.verticalOverflow = VerticalWrapMode.Overflow;
-            scroll.content = body.rectTransform;
+            scroll.content = Rect("Entries", viewport.transform, 0, 0, width - 32, height - 68);
             panel.gameObject.SetActive(false);
         }
 
@@ -84,15 +84,122 @@ namespace FtkUi
             bool atBottom = scroll.content.anchoredPosition.y + height >= scroll.content.rect.height - 3f;
             if (!view.Update(history, atBottom, out bool follow))
                 return;
-            body.text = history.Text;
-            title.text = history.Active ? "전투 기록   ·   전투 중" : "전투 기록";
-            float contentHeight = Mathf.Max(height, Mathf.Ceil(body.preferredHeight));
+            title.text = history.Active ? "모험 기록   ·   전투 중" : "모험 기록";
+            float contentHeight = Mathf.Max(height, Render(history));
             scroll.content.sizeDelta = new Vector2(scroll.viewport.rect.width, contentHeight);
             if (follow)
             {
                 scroll.StopMovement();
                 scroll.content.anchoredPosition = new Vector2(0f, contentHeight - height);
             }
+        }
+
+        // Reuse the text and image components. Only lay out new revisions while open.
+        private float Render(CombatHistory history)
+        {
+            lineCount = iconCount = 0;
+            float y = 0;
+            foreach (var entry in history.Entries)
+            {
+                y += Line(entry.Heading, 0, y);
+                if (entry.Result == null)
+                    continue;
+                float x = 26f;
+                if (entry.Roll != null)
+                {
+                    var roll = entry.Roll;
+                    float size = Mathf.Min(IconSize, (scroll.content.rect.width - x - 115f) / roll.Count);
+                    for (int i = 0; i < roll.Count; i++)
+                    {
+                        DrawSlot(roll, i, x, y, size);
+                        x += size;
+                    }
+                    x += 7f;
+                    if (scroll.content.rect.width - x < 205f)
+                    {
+                        x = 26f;
+                        y += IconSize;
+                    }
+                }
+                y += Line(entry.Result, x, y, entry.Roll == null ? 0 : IconSize);
+            }
+            if (lineCount == 0)
+                y += Line("아직 모험 기록이 없습니다.", 0, 0);
+            for (int i = lineCount; i < lines.Count; i++)
+                lines[i].gameObject.SetActive(false);
+            for (int i = iconCount; i < icons.Count; i++)
+                icons[i].gameObject.SetActive(false);
+            return y;
+        }
+
+        private static void Position(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private float Line(string value, float x, float y, float minHeight = 0)
+        {
+            if (lineCount == lines.Count)
+            {
+                var label = Label("Entry", scroll.content, title.font, 0, 0, 1, 1, 19);
+                label.supportRichText = true;
+                label.color = new Color(0.96f, 0.93f, 0.86f);
+                label.verticalOverflow = VerticalWrapMode.Overflow;
+                label.alignment = TextAnchor.MiddleLeft;
+                lines.Add(label);
+            }
+            var line = lines[lineCount++];
+            line.gameObject.SetActive(true);
+            line.text = value;
+            float width = scroll.content.rect.width - x;
+            line.rectTransform.sizeDelta = new Vector2(width, line.rectTransform.sizeDelta.y);
+            float height = Mathf.Max(minHeight, Mathf.Ceil(line.preferredHeight) + 3f);
+            Position(line.rectTransform, x, y, width, height);
+            return height;
+        }
+
+        private Sprite SlotSprite(string key)
+        {
+            if (string.IsNullOrEmpty(key))
+                return null;
+            if (!sprites.TryGetValue(key, out var sprite))
+                sprites[key] = sprite = FTKUI.Instance.GetSlotIconSprite(key);
+            return sprite;
+        }
+
+        private void DrawSlot(SlotRoll roll, int i, float x, float y, float size)
+        {
+            bool passed = roll.Passed(i);
+            var sprite = SlotSprite(roll.Icon(i));
+            if (!sprite)
+            {
+                Line(passed ? "<color=#8FEB99>O</color>" : "<color=#FF7382>X</color>", x, y, IconSize);
+                return;
+            }
+            if (!passed && !string.IsNullOrEmpty(roll.Stat))
+            {
+                var ghost = SlotSprite(roll.Stat);
+                if (ghost)
+                    Icon(ghost, x, y, size, new Color(1f, 1f, 1f, 0.36f));
+            }
+            Icon(sprite, x, y, size, !passed ? new Color(1f, 0.35f, 0.35f) : i < roll.Focus ? Gold : Color.white);
+        }
+
+        private void Icon(Sprite sprite, float x, float y, float size, Color tint)
+        {
+            if (iconCount == icons.Count)
+            {
+                var icon = Box("Slot", scroll.content, 0, 0, size, size, tint);
+                icon.preserveAspect = true;
+                icons.Add(icon);
+            }
+            var image = icons[iconCount++];
+            image.gameObject.SetActive(true);
+            image.sprite = sprite;
+            image.color = tint;
+            Position(image.rectTransform, x, y + (IconSize - size) / 2f, size, size);
         }
 
         internal bool ContainsPointer()

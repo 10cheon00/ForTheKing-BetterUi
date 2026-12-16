@@ -7,7 +7,7 @@ using Fighter = FtkUi.CombatHistory.Fighter;
 namespace FtkUi
 {
     [HarmonyPatch]
-    internal static class CombatLog
+    internal static partial class CombatLog
     {
         private static CombatHistory history = new CombatHistory();
         private static CombatLogPanel panel;
@@ -22,6 +22,7 @@ namespace FtkUi
 
         internal static void Stop()
         {
+            ClearRolls();
             panel?.Remove();
             panel = null;
             history = new CombatHistory();
@@ -56,22 +57,33 @@ namespace FtkUi
         }
 
         [HarmonyPostfix, HarmonyPatch(typeof(EncounterSession), nameof(EncounterSession.StartEncounterSession_Actual))]
-        private static void Begin(EncounterSession __instance) => history.Begin(__instance.m_IsInCombat);
+        private static void Begin(EncounterSession __instance)
+        {
+            ClearRolls();
+            history.Begin(__instance.m_IsInCombat);
+        }
 
         [HarmonyPostfix, HarmonyPatch(typeof(EncounterSession), nameof(EncounterSession.StartNextEncounter_Actual))]
-        private static void Next(EncounterSession __instance) => history.Begin(__instance.m_IsInCombat);
+        private static void Next(EncounterSession __instance) => Begin(__instance);
 
         [HarmonyPostfix, HarmonyPatch(typeof(EncounterSession), nameof(EncounterSession.OnEncounterSessionEnd))]
-        private static void End() => history.End();
+        private static void End()
+        {
+            FinishUnusedRoll();
+            history.End();
+        }
 
         [HarmonyPostfix, HarmonyPatch(typeof(EncounterSession), nameof(EncounterSession.StartEndCombatSequence))]
-        private static void FinishBattle() => history.End();
+        private static void FinishBattle() => End();
 
-        [HarmonyPostfix, HarmonyPatch(typeof(CharacterDummy), nameof(CharacterDummy.EngageBattle))]
+        [HarmonyPrefix, HarmonyPatch(typeof(CharacterDummy), nameof(CharacterDummy.EngageBattle))]
         private static void Turn(CharacterDummy __instance)
         {
             if (history.Active)
+            {
+                FinishUnusedRoll();
                 history.Turn(Name(__instance));
+            }
         }
 
         // The roll and mitigation are resolved on entry. Log them before the method
@@ -81,14 +93,15 @@ namespace FtkUi
         {
             var hit = __instance.m_DamageInfo;
             if (history.Active && hit != null)
-                history.Hit(Name(___m_AttackByDummy), Name(__instance), SkillName(hit.m_Prof, "공격"), hit);
+                history.Hit(Name(___m_AttackByDummy), Name(__instance), SkillName(hit.m_Prof, "공격"), hit,
+                    TakeRoll(___m_AttackByDummy, SlotSystemBase.SlotType.attack));
         }
 
         [HarmonyPostfix, HarmonyPatch(typeof(CharacterDummy), nameof(CharacterDummy.FleeRPC))]
         private static void Flee(CharacterDummy __instance, bool _success)
         {
             if (history.Active)
-                history.Flee(Name(__instance), _success);
+                history.Flee(Name(__instance), _success, TakeRoll(__instance, SlotSystemBase.SlotType.flee));
         }
 
         [HarmonyPostfix, HarmonyPatch(typeof(ProficiencyBase), nameof(ProficiencyBase.AddToDummy))]

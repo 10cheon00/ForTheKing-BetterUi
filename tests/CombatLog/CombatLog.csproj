@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/FtkUi/CombatHistory.cs" Link="CombatHistory.cs" />
+    <Compile Include="../../src/FtkUi/ActionLog.cs" Link="ActionLog.cs" />
   </ItemGroup>
 </Project>
