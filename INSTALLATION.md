@@ -24,6 +24,22 @@ dotnet build --no-restore -c Release -warnaserror
 
 첫 빌드 후에는 IDE에서 [FtkUi.sln](FtkUi.sln)을 열어 개발할 수 있습니다. 일반적인 코드 변경 후에는 `dotnet build -c Release`로 다시 빌드합니다.
 
+## 게임을 실행하지 않고 테스트하기
+
+Windows에서는 [RunAll.cmd](tests/RunAll.cmd)를 더블클릭하면 파티원 위치와 전투 기록 모의 테스트를 실행합니다. .NET SDK 8만 있으면 됩니다. 테스트는 게임 설치 파일과 저장 데이터를 읽거나 변경하지 않습니다.
+
+터미널에서는 저장소 루트에서 각 기능을 따로 검사할 수 있습니다.
+
+| 기능 | 실행 명령 | 모의 테스트 범위 |
+| --- | --- | --- |
+| 파티원 위치 | `dotnet run --project tests/PartyMarkers -c Release` | 로컬·온라인 구분, 동명 캐릭터와 초상화 연결, 타일 합류와 분리, 턴 변경, 이동 숫자 및 이름표 겹침, 화면 경계 |
+| 전투 기록 | `dotnet run --project tests/CombatLog -c Release` | 아군·적과 결과별 색상, 들여쓰기, 피해와 회복, 새 기록 표시, 스크롤 유지, 연속 전투와 기록 상한 |
+
+모의 테스트는 게임의 입력과 데이터를 대신 제공해 모드 코드를 실행합니다. 실제 Unity 화면과 클릭 동작은 다음 방법으로 확인할 수 있습니다.
+
+1. 월드맵의 평지와 마을에서 이름 왼쪽에 초상화가 하나씩 보이고 이동 가능 칸 수가 이름 위에 보이는지 확인합니다. 같은 타일에 두 명을 모아 턴을 넘기면 현재 턴의 캐릭터가 맨 위에 와야 합니다. 한 명을 이동시켜 이름표가 분리되는지, 이름표 너머의 타일을 클릭할 수 있는지도 확인합니다.
+2. 전투 중 오른쪽 기록장 아이콘으로 창을 여닫습니다. 아군과 적의 이름이 다른 색으로 보이고 공격 아래에 결과가 들여쓰기 되는지 확인합니다. 창을 닫은 동안의 기록과 전투 종료 후 기록도 마우스 휠로 확인합니다.
+
 ## 빌드 ID 확인
 
 저장소 루트에서 PowerShell로 이번 Release DLL의 빌드 ID를 확인할 수 있습니다.
@@ -33,7 +49,7 @@ $dll = [System.IO.File]::ReadAllBytes((Resolve-Path .\src\FtkUi\bin\Release\net3
 [System.Reflection.Assembly]::Load($dll).ManifestModule.ModuleVersionId.ToString("N").Substring(0, 8)
 ```
 
-게임 화면 오른쪽 위와 `BepInEx/LogOutput.log`에 표시되는 8자리 ID를 비교하면 방금 빌드한 DLL이 로드되었는지 확인할 수 있습니다.
+메인 메뉴 오른쪽 위와 `BepInEx/LogOutput.log`에 표시되는 8자리 ID를 비교하면 방금 빌드한 DLL이 로드되었는지 확인할 수 있습니다.
 
 ## 의존성 구성
 

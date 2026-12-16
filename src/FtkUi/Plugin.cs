@@ -21,14 +21,23 @@ namespace FtkUi
 
         private void OnDestroy()
         {
+            GameSpeed.Stop();
+            PartyMarkers.Stop();
+            CombatLog.Stop();
             harmony?.UnpatchSelf();
-            DayNightForecast.RemoveLabel();
             DamagePreview.RemovePanel();
+        }
+
+        private void LateUpdate()
+        {
+            GameSpeed.Update();
+            PartyMarkers.Refresh();
+            CombatLog.Refresh();
         }
 
         private void OnGUI()
         {
-            if (status == null || Event.current.type != EventType.Repaint)
+            if (status == null || GameSpeed.Active || Event.current.type != EventType.Repaint)
                 return;
 
             if (style == null)
@@ -42,13 +51,9 @@ namespace FtkUi
                 style.normal.textColor = new Color(0.6f, 1f, 0.7f);
             }
 
-            // Leave the timeline and its right-hand hourglass clear on the world map.
-            bool belowTimeline = DayNightForecast.IsVisible;
-            style.fontSize = Mathf.Clamp(Screen.height / (belowTimeline ? 90 : 72), 13, 30);
+            style.fontSize = Mathf.Clamp(Screen.height / 72, 13, 30);
             var size = style.CalcSize(status);
-            float right = belowTimeline ? Screen.height / 12f : 8f;
-            float top = belowTimeline ? Screen.height / 25f : 8f;
-            GUI.Label(new Rect(Screen.width - size.x - right, top, size.x, size.y), status, style);
+            GUI.Label(new Rect(Screen.width - size.x - 8f, 8f, size.x, size.y), status, style);
         }
     }
 }
