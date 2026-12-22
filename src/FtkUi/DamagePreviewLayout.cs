@@ -7,6 +7,7 @@ namespace FtkUi
     internal sealed class DamagePreviewLayout : MonoBehaviour
     {
         private RectTransform root;
+        private PanelDrag drag;
         private Text title;
         private VerticalLayoutGroup layout;
         private uiBattleStanceButtons owner;
@@ -14,7 +15,7 @@ namespace FtkUi
         private int count;
         private Rect viewport;
 
-        internal void Initialize(RectTransform panel, Text heading)
+        internal void Initialize(RectTransform panel, Text heading, bool preview)
         {
             root = panel;
             title = heading;
@@ -26,6 +27,7 @@ namespace FtkUi
             layout.childControlHeight = true;
             layout.childForceExpandHeight = true;
             layout.spacing = 0f;
+            drag = PanelDrag.Attach(root, preview ? null : PanelDrag.Damage);
         }
 
         internal void Show(uiBattleStanceButtons buttons, List<uiSlotLegendEntry> entries, int visibleCount)
@@ -40,8 +42,19 @@ namespace FtkUi
         private void LateUpdate()
         {
             // A resolution change need not trigger another button selection.
-            if (InPanelSpace((RectTransform)owner.transform) != viewport)
+            if (owner && InPanelSpace((RectTransform)owner.transform) != viewport)
                 Refresh();
+            else
+                drag.Restore();
+        }
+
+        internal bool OverTitle()
+        {
+            var canvas = title.canvas;
+            if (!canvas)
+                return false;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            return RectTransformUtility.RectangleContainsScreenPoint((RectTransform)drag.transform, Input.mousePosition, camera);
         }
 
         private Rect InPanelSpace(RectTransform source)
@@ -66,8 +79,21 @@ namespace FtkUi
             viewport = InPanelSpace((RectTransform)owner.transform);
             var strip = InPanelSpace((RectTransform)owner.m_AttackButton.transform.parent);
             var info = InPanelSpace((RectTransform)owner.m_InfoPanel.transform);
-            var body = owner.m_InfoPanel.m_Description[0];
-            MatchFont(title, owner.m_BattleActionDisplay);
+            Arrange(strip, info, owner.m_InfoPanel.m_Description[0], owner.m_BattleActionDisplay);
+        }
+
+        internal void ShowSample(List<uiSlotLegendEntry> entries, int visibleCount, Text body, Text heading)
+        {
+            rows = entries;
+            count = visibleCount;
+            viewport = ((RectTransform)root.parent).rect;
+            gameObject.SetActive(true);
+            Arrange(new Rect(-460, 70, 180, 60), new Rect(-460, -120, 180, 180), body, heading);
+        }
+
+        private void Arrange(Rect strip, Rect info, Text body, Text heading)
+        {
+            MatchFont(title, heading);
 
             var header = (RectTransform)title.transform.parent;
             float rise = Mathf.Ceil(title.fontSize * 2f / 3f);
@@ -97,7 +123,7 @@ namespace FtkUi
 
             Rect box = Place(viewport, strip, Mathf.Ceil(width), height);
             root.sizeDelta = new Vector2(box.width, box.height - rise);
-            root.anchoredPosition = new Vector2(box.xMin, box.yMax - rise);
+            drag.Layout(viewport, new Vector2(box.xMin, box.yMax), rise * 2f, rise);
         }
 
         internal static Rect Place(Rect screen, Rect strip, float width, float height)

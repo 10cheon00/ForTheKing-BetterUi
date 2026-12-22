@@ -13,6 +13,7 @@ namespace FtkUi
 
         private void Awake()
         {
+            PanelDrag.Configure(Config);
             harmony = Harmony.CreateAndPatchAll(typeof(Plugin).Assembly, PluginInfo.PLUGIN_GUID);
             var buildId = typeof(Plugin).Module.ModuleVersionId.ToString("N").Substring(0, 8);
             status = new GUIContent($"BetterUI v{PluginInfo.PLUGIN_VERSION} [{buildId}] ON");
@@ -21,18 +22,25 @@ namespace FtkUi
 
         private void OnDestroy()
         {
+            DeveloperMode.Stop();
             GameSpeed.Stop();
             PartyMarkers.Stop();
             CombatLog.Stop();
+            BattleSpectator.Stop();
+            PartyOverview.Stop();
             harmony?.UnpatchSelf();
             DamagePreview.RemovePanel();
         }
 
         private void LateUpdate()
         {
+            PanelDrag.CheckReset(DeveloperMode.Blocking);
             GameSpeed.Update();
             PartyMarkers.Refresh();
+            BattleSpectator.Refresh();
             CombatLog.Refresh();
+            DeveloperMode.Refresh();
+            PartyOverview.Refresh();
         }
 
         private void OnGUI()

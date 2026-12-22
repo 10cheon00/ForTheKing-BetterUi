@@ -60,16 +60,13 @@ namespace FtkUi
                 return;
 
             bool deathMark = category == Category.Death;
-            var turnsLeft = StatusDuration.CombatTurns(session.m_FightOrder, player.m_FTKPlayerID,
+            var turnsLeft = CombatTurns(session.m_FightOrder, player.m_FTKPlayerID,
                 effect.m_Proficiency.m_IsEndOnTurn, effect.m_Time, effect.m_FullTime, deathMark ? 1 : effect.m_Count);
             if (turnsLeft <= 0)
                 return;
 
-            string outcome = "해제";
-            if (deathMark)
-                outcome = stats.m_MySanctumID == GridEditor.FTK_sanctumStats.ID.None ? "사망" : "발동";
-            string qualifier = turnsLeft == session.m_FightOrder.Count ? "최소 " : "";
-            __result += $" ({outcome}까지 {qualifier}{turnsLeft}턴)";
+            __result += StatusDuration.Suffix(turnsLeft, session.m_FightOrder.Count, deathMark,
+                stats.m_MySanctumID != GridEditor.FTK_sanctumStats.ID.None);
         }
 
         private static Category GetCategory(uiPlayerMainHudStatus icons, Image icon)
@@ -92,54 +89,12 @@ namespace FtkUi
             if (icon == icons.m_EvadeDown) return Category.Evade;
             return Category.None;
         }
-    }
 
-    internal static class StatusDuration
-    {
-        internal static int PoisonTurns(int level, int period, int elapsed)
-        {
-            if (level <= 0 || period <= 0 || elapsed < 0 || elapsed >= period)
-                return 0;
-            return level * period - elapsed;
-        }
-
-        internal static int CombatTurns(List<Entry> order, FTKPlayerID owner, bool endsOnTurn,
+        private static int CombatTurns(List<Entry> order, FTKPlayerID owner, bool endsOnTurn,
             float remaining, float interval, int count)
         {
-            if (order == null || order.Count < 2 || count <= 0)
-                return 0;
-            if (!endsOnTurn && (!IsPositiveTime(remaining) || (count > 1 && !IsPositiveTime(interval))))
-                return 0;
-
-            // Entry zero is acting now. UpdateProficiency fires at most once per advance
-            // and resets the timer without carrying excess elapsed time into the next tick.
-            float previous = 0f;
-            for (int i = 1; i < order.Count; i++)
-            {
-                var entry = order[i];
-                if (entry == null || entry.m_TTA < previous || float.IsNaN(entry.m_TTA) || float.IsInfinity(entry.m_TTA))
-                    return 0;
-                float elapsed = entry.m_TTA - previous;
-                previous = entry.m_TTA;
-                if (endsOnTurn)
-                {
-                    if (entry.m_Pid == owner)
-                        return i;
-                    continue;
-                }
-
-                remaining -= elapsed;
-                if (remaining > 0f)
-                    continue;
-                if (--count == 0)
-                    return i;
-                remaining = interval;
-            }
-
-            // The next turn outside the known timeline is only a lower bound.
-            return order.Count;
+            return StatusDuration.CountTurns(order?.Count ?? 0, i => order[i]?.m_TTA ?? float.NaN,
+                i => order[i].m_Pid == owner, endsOnTurn, remaining, interval, count);
         }
-
-        private static bool IsPositiveTime(float time) => time > 0f && !float.IsInfinity(time);
     }
 }

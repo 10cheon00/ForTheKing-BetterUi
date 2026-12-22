@@ -28,7 +28,7 @@ namespace FtkUi
 
         // UpdateDisplay uses these localized attributes for the title of each visible row.
         // Rebuild on opening the panel so a language change or translation patch is respected.
-        private static Dictionary<string, FieldInfo> GetSkillFields()
+        internal static Dictionary<string, FieldInfo> GetSkillFields()
         {
             var fields = new Dictionary<string, FieldInfo>();
             foreach (var field in typeof(CharacterSkills).GetFields(BindingFlags.Public | BindingFlags.Instance))
@@ -119,7 +119,7 @@ namespace FtkUi
             modifier?.m_CharacterSkills != null && (bool)skill.GetValue(modifier.m_CharacterSkills);
 
         // Never call the game's activation checks here. Some roll dice and apply effects.
-        private static string Describe(string field) => field switch
+        internal static string Describe(string field) => field switch
         {
             nameof(CharacterSkills.m_Encourage) => "다른 아군의 공격에서 실패한 칸마다 35% 확률로 성공으로 바꿉니다. 공격당 최대 한 칸만 바꿉니다.",
             nameof(CharacterSkills.m_Inspire) => "던전이나 날씨가 좋은 야외에서 턴을 마치면 주변 아군에게 경험치를 줄 수 있습니다. 재능이 높을수록 발동 확률이 높습니다.",

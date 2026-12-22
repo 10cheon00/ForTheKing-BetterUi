@@ -12,6 +12,8 @@ namespace FtkUi
         private readonly Image button;
         private readonly Image unread;
         private readonly RectTransform panel;
+        private readonly PanelDrag drag;
+        private Rect lastScreen;
         private readonly ScrollRect scroll;
         private readonly List<Text> lines = new List<Text>();
         private readonly List<Image> icons = new List<Image>();
@@ -22,7 +24,7 @@ namespace FtkUi
         private readonly CombatLogView view = new CombatLogView();
         internal RectTransform Root { get; }
 
-        internal CombatLogPanel(RectTransform parent, Font font)
+        internal CombatLogPanel(RectTransform parent, Font font, bool preview = false)
         {
             Root = Rect("BetterUI Combat Log", parent, -12, 0, 54, 54);
             Root.anchorMin = Root.anchorMax = new Vector2(1f, 0.69f);
@@ -47,12 +49,18 @@ namespace FtkUi
             const float width = 510f;
             const float height = 348f;
             panel = Box("History", Root, -62, 0, width, height, Brass).rectTransform;
+            // Keep the journal toggle accessible even if the window covers its home.
+            panel.SetAsFirstSibling();
             var background = Box("Paper", panel, -2, -2, width - 4, height - 4, Ink);
             background.raycastTarget = true;
-            title = Label("Title", panel, font, -16, -5, width - 32, 38, 23);
+            title = Label("Title", panel, font, -216, -5, width - 232, 38, 23);
             title.color = Gold;
             title.alignment = TextAnchor.MiddleLeft;
             title.text = "모험 기록";
+            var reset = Label("Reset hint", panel, font, -42, -8, 162, 30, 16);
+            reset.text = "Ctrl+U 위치 초기화";
+            reset.alignment = TextAnchor.MiddleRight;
+            reset.color = Gold;
             Box("Rule", panel, -16, -44, width - 32, 1, Brass);
 
             var viewport = Box("Viewport", panel, -16, -54, width - 32, height - 68, Ink);
@@ -64,7 +72,10 @@ namespace FtkUi
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 35f;
             scroll.content = Rect("Entries", viewport.transform, 0, 0, width - 32, height - 68);
+            drag = PanelDrag.Attach(panel, preview ? null : PanelDrag.Journal);
             panel.gameObject.SetActive(false);
+            if (preview)
+                Toggle();
         }
 
         private void Toggle()
@@ -79,6 +90,16 @@ namespace FtkUi
             unread.enabled = view.Unread(history);
             if (!view.Open)
                 return;
+
+            var screen = ((RectTransform)Root.parent).rect;
+            screen.position -= (Vector2)Root.localPosition;
+            if (screen != lastScreen)
+            {
+                lastScreen = screen;
+                drag.Layout(screen, new Vector2(-62f - panel.rect.width, 0f), 44f);
+            }
+            else
+                drag.Restore();
 
             float height = scroll.viewport.rect.height;
             bool atBottom = scroll.content.anchoredPosition.y + height >= scroll.content.rect.height - 3f;

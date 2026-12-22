@@ -23,19 +23,22 @@ namespace FtkUi
         internal RectTransform Root { get; }
 
         internal SpeedControls(uiGameTrackerHUD hud, Action<int> select)
+            : this(hud.transform, hud.m_CurrentDay.font, select)
         {
             // The top bar ends at 42 and the hourglass extends 77 units from the right edge.
             hudGroup = hud.GetComponent<CanvasGroup>();
-            Root = CreateRect("BetterUI Speed", hud.transform, -82f, -46f, 3 * ButtonWidth + 4f);
-            Root.gameObject.AddComponent<Image>().color = new Color(0.76f, 0.68f, 0.54f);
             quest = hud.m_StoryQuestParent as RectTransform;
             alert = hud.m_FlagAlert ? hud.m_FlagAlert.transform as RectTransform : null;
             if (quest)
                 quest.anchoredPosition += QuestOffset;
             if (alert)
                 alert.anchoredPosition += QuestOffset;
+        }
 
-            var font = hud.m_CurrentDay.font;
+        internal SpeedControls(Transform parent, Font font, Action<int> select)
+        {
+            Root = CreateRect("BetterUI Speed", parent, -82f, -46f, 3 * ButtonWidth + 4f);
+            Root.gameObject.AddComponent<Image>().color = new Color(0.76f, 0.68f, 0.54f);
             for (int i = 0; i < buttons.Length; i++)
             {
                 int value = i + 1;

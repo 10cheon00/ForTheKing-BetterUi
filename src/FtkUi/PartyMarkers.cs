@@ -170,7 +170,7 @@ namespace FtkUi
             game = null;
         }
 
-        private sealed class Badge
+        internal sealed class Badge
         {
             private static readonly Color Gold = new Color(1f, 0.83f, 0.43f);
             private static readonly Color Blue = new Color(0.55f, 0.86f, 1f);
@@ -237,7 +237,7 @@ namespace FtkUi
                 TextWidth = label.preferredWidth;
             }
 
-            internal void Place(PartyMarkerLayout.Group group, int row, Rect canvas, uiPortraitHolder prefab)
+            internal void Place(PartyMarkerLayout.Group group, int row, Rect canvas, uiPortraitHolder prefab, bool preview = false)
             {
                 var player = group[row].Player;
                 float y = group.RowY(row) - canvas.height / 2f;
@@ -253,13 +253,13 @@ namespace FtkUi
                     ? (PartyMarkerLayout.PortraitSize - PartyMarkerLayout.LabelHeight) / 2f : 0f;
                 pin.rectTransform.anchoredPosition = new Vector2(pinX - group.NameX, -5f - pinDrop);
 
-                var native = FindPortrait(player);
+                var native = preview ? null : FindPortrait(player);
                 var iconCenter = new Vector3(group.PortraitX - canvas.width / 2f, y, 0f);
                 if (native)
                     Move((RectTransform)native.transform, iconCenter);
                 ShowPortrait(native ? null : player, prefab, iconCenter.x - x);
 
-                if (!player.m_CharacterStats.m_IsMyTurn)
+                if (preview || !player.m_CharacterStats.m_IsMyTurn)
                     return;
                 var shield = new Vector3(x, group.ShieldBottom + PartyMarkerLayout.ShieldHeight / 2f - canvas.height / 2f, 0f);
                 if (native && native.m_ActionPoint && native.m_ActionPoint.gameObject.activeInHierarchy)

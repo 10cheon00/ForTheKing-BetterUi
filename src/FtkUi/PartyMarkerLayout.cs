@@ -57,11 +57,11 @@ namespace FtkUi
                 sumX = Y = 0f;
             }
 
-            internal void Add(CharacterOverworld player, string name, bool mine, float x, float y)
+            internal void Add(CharacterOverworld player, string name, bool mine, float x, float y, bool active)
             {
                 if (Count == members.Count)
                     members.Add(new Member());
-                if (player.m_CharacterStats.m_IsMyTurn)
+                if (active)
                     turnIndex = Count;
                 members[Count++].Set(player, name, mine);
                 sumX += x;
@@ -82,11 +82,16 @@ namespace FtkUi
             Count = 0;
         }
 
-        internal void Collect(List<CharacterOverworld> party, Camera camera, Rect canvas, int? localId)
+        internal void Begin(Rect canvas)
         {
             Count = 0;
             width = canvas.width;
             height = canvas.height;
+        }
+
+        internal void Collect(List<CharacterOverworld> party, Camera camera, Rect canvas, int? localId)
+        {
+            Begin(canvas);
             if (!camera || !camera.isActiveAndEnabled || party == null || width <= 0 || height <= 0)
                 return;
 
@@ -110,11 +115,11 @@ namespace FtkUi
                     player.transform.position + Vector3.up * VisualParams.Instance.m_MarkerHeightGeneric;
                 var viewport = camera.WorldToViewportPoint(point);
                 string name = string.IsNullOrEmpty(stats.m_CharacterName) ? player.m_PlayerName : stats.m_CharacterName;
-                Add(key, player, name, mine, viewport.x, viewport.y, viewport.z);
+                Add(key, player, name, mine, viewport.x, viewport.y, viewport.z, stats.m_IsMyTurn);
             }
         }
 
-        private void Add(int key, CharacterOverworld player, string name, bool mine, float x, float y, float depth)
+        internal void Add(int key, CharacterOverworld player, string name, bool mine, float x, float y, float depth, bool active)
         {
             if (string.IsNullOrEmpty(name) || !(depth > 0f && x >= 0f && x <= 1f && y >= 0f && y <= 1f))
                 return;
@@ -128,7 +133,7 @@ namespace FtkUi
                     groups.Add(new Group());
                 groups[Count++].Reset(key);
             }
-            groups[index].Add(player, name, mine, x * width, y * height);
+            groups[index].Add(player, name, mine, x * width, y * height, active);
         }
 
         internal void Place(int index, float textWidth)

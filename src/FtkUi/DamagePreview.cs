@@ -8,7 +8,7 @@ using DamageType = GridEditor.FTK_weaponStats2.DamageType;
 
 namespace FtkUi
 {
-    [HarmonyPatch(typeof(uiBattleStanceButtons), nameof(uiBattleStanceButtons.DisplayBattleActionInfo))]
+    [HarmonyPatch]
     internal static class DamagePreview
     {
         private static DamagePreviewLayout panel;
@@ -16,7 +16,7 @@ namespace FtkUi
         private static readonly Color CritGold = new Color(1f, 0.81f, 0.32f);
 
         // The game calls this again when the selection, target or spent focus changes.
-        [HarmonyPostfix]
+        [HarmonyPostfix, HarmonyPatch(typeof(uiBattleStanceButtons), nameof(uiBattleStanceButtons.DisplayBattleActionInfo))]
         private static void ShowPreview(uiBattleStanceButtons __instance, uiBattleButton _button, bool _on)
         {
             if (panel)
@@ -108,7 +108,7 @@ namespace FtkUi
             return type == Weapon.WeaponType.ranged || type == Weapon.WeaponType.firearm;
         }
 
-        private static void SetCriticalRow(uiSlotLegendEntry row, float chance, int damage, bool shocked)
+        internal static void SetCriticalRow(uiSlotLegendEntry row, float chance, int damage, bool shocked)
         {
             row.m_Index = -1;
             row.m_IndexDisplay.text = "!";
@@ -121,14 +121,23 @@ namespace FtkUi
         private static bool PreparePanel(uiSlotLegend legend, uiBattleStanceButtons owner, int count)
         {
             var parent = owner.m_DisplayRoot.transform;
+            return PreparePanel(legend, parent, count, ref panel, rows, false);
+        }
+
+        internal static bool PreparePanel(uiSlotLegend legend, Transform parent, int count,
+            ref DamagePreviewLayout panel, List<uiSlotLegendEntry> rows, bool preview)
+        {
             if (!panel || panel.transform.parent != parent)
             {
-                RemovePanel();
+                if (panel)
+                    Object.Destroy(panel.gameObject);
+                panel = null;
+                rows.Clear();
                 // Clone only the visuals. The live legend owns encounter results and network state.
                 var root = Object.Instantiate(legend.m_DisplayRoot, parent, false);
                 root.name = "BetterUI Damage Preview";
                 root.gameObject.SetActive(false);
-                root.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+                IgnorePointer(root);
                 var title = root.Find("TitleBacker/LegendTitle")?.GetComponent<Text>();
                 var content = root.Find("TextContent");
                 if (!title || !content)
@@ -139,15 +148,33 @@ namespace FtkUi
                 title.text = "예상 데미지";
                 content.gameObject.SetActive(false);
                 panel = root.gameObject.AddComponent<DamagePreviewLayout>();
-                panel.Initialize(root, title);
+                panel.Initialize(root, title, preview);
                 rows.AddRange(root.GetComponentsInChildren<uiSlotLegendEntry>(true));
             }
 
             while (rows.Count < count)
-                rows.Add(Object.Instantiate(legend.m_MasterEntry, panel.transform, false));
+            {
+                var row = Object.Instantiate(legend.m_MasterEntry, panel.transform, false);
+                IgnorePointer(row);
+                rows.Add(row);
+            }
             for (int i = 0; i < rows.Count; i++)
                 rows[i].gameObject.SetActive(i < count);
             return true;
+        }
+
+        // Only the new title handle should intercept clicks, never the damage rows.
+        private static void IgnorePointer(Component root)
+        {
+            foreach (var graphic in root.GetComponentsInChildren<Graphic>(true))
+                graphic.raycastTarget = false;
+        }
+
+        [HarmonyPostfix, HarmonyPatch(typeof(FTKInput), "Update")]
+        private static void IgnoreTitleClick(FTKInput __instance)
+        {
+            if (panel && panel.isActiveAndEnabled && Input.GetMouseButtonDown(0) && panel.OverTitle())
+                __instance.ResetLeftClick();
         }
 
         internal static void RemovePanel()

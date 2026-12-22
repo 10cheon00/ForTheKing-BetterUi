@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <NuGetAudit>false</NuGetAudit>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/FtkUi/PartySanctum.cs" Link="PartySanctum.cs" />
+    <Compile Include="../../src/FtkUi/PartyItemPopup.cs" Link="PartyItemPopup.cs" />
+    <Compile Include="../../src/FtkUi/ClassSkillRows.cs" Link="ClassSkillRows.cs" />
+    <Compile Include="../../src/FtkUi/PartyLoadout.cs" Link="PartyLoadout.cs" />
+    <Compile Include="../../src/FtkUi/PartyPreview.cs" Link="PartyPreview.cs" />
+    <Compile Include="../../src/FtkUi/PartyOverview.cs" Link="PartyOverview.cs" />
+    <Compile Include="../../src/FtkUi/DeveloperMode.cs" Link="DeveloperMode.cs" />
+    <Compile Include="../../src/FtkUi/BattleWatchState.cs" Link="BattleWatchState.cs" />
+    <Compile Include="../../src/FtkUi/BattleLoopback.cs" Link="BattleLoopback.cs" />
+  </ItemGroup>
+</Project>
